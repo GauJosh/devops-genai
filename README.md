@@ -511,7 +511,11 @@ Apply manifests:
 ```bash
 kubectl apply -f deploy/k8s/namespace.yaml
 kubectl apply -f deploy/k8s/configmap.yaml
-kubectl apply -f deploy/k8s/secret.yaml
+# Secret: created locally from environment variables, never from a committed file
+kubectl create secret generic devops-genai-secrets -n devops-genai \
+  --from-literal=OPENAI_API_KEY="$OPENAI_API_KEY" \
+  --from-literal=PGVECTOR_DSN="$PGVECTOR_DSN" \
+  --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f deploy/k8s/pvc.yaml
 kubectl apply -f deploy/k8s/router-deployment.yaml
 kubectl apply -f deploy/k8s/router-service.yaml
@@ -524,7 +528,8 @@ kubectl apply -f deploy/k8s/hpa.yaml
 - namespace: `devops-genai`
 - persistent vector storage via PVC-backed Chroma
 - HPA for both services
-- set a valid `OPENAI_API_KEY` in [deploy/k8s/secret.yaml](deploy/k8s/secret.yaml)
+- the `devops-genai-secrets` Secret needs `OPENAI_API_KEY` and `PGVECTOR_DSN` (the PostgreSQL connection string used when `VECTOR_BACKEND` is `pgvector`); create it with the command above
+- [deploy/k8s/secret.yaml](deploy/k8s/secret.yaml) shows the expected keys with placeholder values only; do not put real credentials in it or apply it over a real Secret
 
 ---
 
@@ -596,7 +601,7 @@ python eval/run_eval.py eval/golden.json
 
 ## Troubleshooting
 
-- `OPENAI_API_KEY not set` → provide a key in `.env` or [deploy/k8s/secret.yaml](deploy/k8s/secret.yaml)
+- `OPENAI_API_KEY not set` → for local runs, set it in your untracked `.env`; on Kubernetes, create or update the `devops-genai-secrets` Secret with the command in [Kubernetes deployment](#kubernetes-deployment). Do not put real credentials in [deploy/k8s/secret.yaml](deploy/k8s/secret.yaml); it holds placeholders only
 - `/ask` returns `Insufficient context` → ingest docs/logs first
 - weak CI/CD answers → ensure incident metadata matches the failing run
 - router 502s → inspect inference-router logs for retry/fallback failures

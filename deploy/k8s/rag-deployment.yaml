@@ -43,13 +43,11 @@ spec:
               value: "gpt-4o-mini"
             - name: INFERENCE_TIMEOUT_S
               value: "150"
-            # - name: PGVECTOR_DSN
-            #   valueFrom:
-            #     secretKeyRef:
-            #       name: devops-genai-secrets
-            #       key: PGVECTOR_DSN
             - name: PGVECTOR_DSN
-              value: "postgresql://postgres:postgres@192.168.49.1:5432/devops_genai"
+              valueFrom:
+                secretKeyRef:
+                  name: devops-genai-secrets
+                  key: PGVECTOR_DSN
             - name: PGVECTOR_TABLE
               value: "devops_knowledge_chunks"
             - name: VECTOR_BACKEND
